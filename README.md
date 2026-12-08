@@ -5,9 +5,9 @@
 | 学校 | 版本 | 安装文件 | 脚本猫 |
 |---|---|---|---|
 | 盐城工学院 | 3.4.5 | [下载脚本](scripts/lab-safety-3.4.5.user.js) | [脚本页面](https://scriptcat.org/zh-CN/script-show-page/8896) |
-| 华北电力大学 | 3.4.7i | [下载脚本](scripts/lab-safety-ncepu-3.4.7i.user.js) | [脚本页面](https://scriptcat.org/zh-CN/script-show-page/9218) |
+| 华北电力大学 | 3.4.8h | [下载脚本](scripts/lab-safety-ncepu-3.4.8h.user.js) | [脚本页面](https://scriptcat.org/zh-CN/script-show-page/9218) |
 
-两校仓库版与脚本猫已同步：盐城工学院 3.4.5，华北电力大学 3.4.7i。
+两校仓库版与脚本猫已同步：盐城工学院 3.4.5，华北电力大学 3.4.8h。
 
 ## 更新
 
