@@ -14,6 +14,10 @@
 // @grant        GM_addStyle
 // @grant        unsafeWindow
 // @connect      api.labsafetyt300.ltd
+// @tag          盐城工学院
+// @tag          实验室安全
+// @tag          学习辅助
+// @tag          课程助手
 // @antifeature  payment
 // @run-at       document-end
 // ==/UserScript==
@@ -247,7 +251,7 @@
             const safeUrl = (u) => (typeof u === 'string' && /^https?:\/\//i.test(u.trim())) ? u.trim() : '';
             const src = (raw.links && typeof raw.links === 'object') ? raw.links : {};
             const links = {};
-            Object.keys(SHOP_FALLBACK.links).forEach((k) => { links[k] = safeUrl(src[k]); });
+            [...Object.keys(SHOP_FALLBACK.links),'quota1','quota2'].forEach((k) => { links[k] = safeUrl(src[k]); });
             const manual = raw.manual === true;
             if (!manual && !Object.keys(links).some((k) => links[k])) return false;
             const qq = String(raw.fallbackQQ || '');
@@ -255,7 +259,9 @@
                 manual: manual,
                 fallbackQQ: /^\d{5,12}$/.test(qq) ? qq : SHOP_FALLBACK.fallbackQQ,
                 links: links,
-                products: Array.isArray(raw.products) ? raw.products.filter(p=>p&&['trial','account'].includes(p.key)).map(p=>Object.fromEntries(['key','shortName','name','badge','type','price','power','questions','validity','unitCost','fit','desc'].filter(k=>typeof p[k]==='string'&&p[k].length<=2000).map(k=>[k,p[k]]))) : [],
+                visibleProducts: Array.isArray(raw.visibleProducts)?[...new Set(raw.visibleProducts)].filter(k=>['trial','account','quota1','quota2'].includes(k)):[],
+                tabCount: Number.isInteger(raw.tabCount)?Math.min(4,Math.max(1,raw.tabCount)):4,
+                products: Array.isArray(raw.products) ? raw.products.filter(p=>p&&['trial','account','quota1','quota2'].includes(p.key)).map(p=>Object.fromEntries(['key','shortName','name','badge','type','price','power','questions','validity','unitCost','fit','desc'].filter(k=>typeof p[k]==='string'&&p[k].length<=2000).map(k=>[k,p[k]]))) : [],
                 priceNote: typeof raw.priceNote==='string'&&raw.priceNote.length<=12000?raw.priceNote:null,
                 feeNote: typeof raw.feeNote==='string'&&raw.feeNote.length<=12000?raw.feeNote:null
             };
@@ -263,11 +269,19 @@
         },
         // 生效后原地刷新已渲染的 DOM（面板不重建，只改 href 与文案）
         refreshUI: function() {
+            const products=this.data?.products||[];
+            const selected=(this.data?.visibleProducts||[]).filter(k=>products.some(p=>p.key===k));
+            const keys=selected.length?selected:products.length?products.slice(0,this.data.tabCount).map(p=>p.key):['trial','account'];
+            const buttons=[...document.querySelectorAll('#ai-helper-panel .intro-sub-tab')];
+            for(const b of buttons){
+                const i=keys.indexOf(b.dataset.goods),c=document.querySelector('#ai-helper-panel .intro-sub-content[data-goods='+b.dataset.goods+']');
+                for(const el of [b,c])if(el){el.style.display=i<0?'none':'';el.style.order=i;}
+            }
             document.querySelectorAll('#ai-helper-panel .intro-price-btn').forEach((a) => {
                 const key = a.dataset.goods;
                 if (!key) return;
                 const base = (typeof GOODS_INTRO !== 'undefined' ? GOODS_INTRO : []).find((x) => x.key === key);
-                const g = base ? {...base,...((this.data?.products||[]).find(p=>p.key===key)||{})} : null;
+                const g = {...base,...((this.data?.products||[]).find(p=>p.key===key)||{})};
                 const content=document.querySelector('#ai-helper-panel .intro-sub-content[data-goods='+key+']');
                 if(g&&content){
                     const set=(selector,text)=>{const el=content.querySelector(selector);if(el)el.textContent=text;};
@@ -278,6 +292,8 @@
                 a.href = this.linkFor(key);
                 a.textContent = this.buttonText(key, g ? g.price : '');
             });
+            const active=buttons.find(b=>b.classList.contains('active')&&keys.includes(b.dataset.goods));
+            (active||buttons.find(b=>b.dataset.goods===keys[0]))?.click();
             for(const [name,value] of [['price',this.data?.priceNote],['fee',this.data?.feeNote]]){
                 const el=document.querySelector('#ai-helper-panel .price-note-body[data-note='+name+']');
                 if(el&&value!==null&&value!==undefined){el.textContent=value;el.style.whiteSpace='pre-line';}
@@ -2594,10 +2610,11 @@
             const panel = document.createElement('div');
             panel.id = 'ai-helper-panel';
             // 商品介绍：子 tab 数量由 GOODS_INTRO 决定（当前 2 档：尝鲜 / 账号型），数据驱动渲染
-            const introSubTabsHtml = GOODS_INTRO.map(g =>
+            const slots=[...GOODS_INTRO,...['quota1','quota2'].map(key=>({...GOODS_INTRO[0],key}))];
+            const introSubTabsHtml = slots.map(g =>
                 `<button class="intro-sub-tab${g.key === GOODS_INTRO[0].key ? ' active' : ''}" data-goods="${g.key}">${g.shortName}</button>`
             ).join('');
-            const introSubContentsHtml = GOODS_INTRO.map(g => `
+            const introSubContentsHtml = slots.map(g => `
                 <div class="intro-sub-content" data-goods="${g.key}">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
                         <span class="intro-goods-name">${g.name}</span>
@@ -2967,6 +2984,7 @@
 
             // 介绍子 tab：胶囊 indicator + 内容 carousel 平移 + 拖动吸附（对齐主 tab 交互）
             const introBtns = panel.querySelectorAll('.intro-sub-tab');
+            const visibleIntroBtns=()=>Array.from(introBtns).filter(b=>b.style.display!=='none').sort((a,b)=>a.style.order-b.style.order);
             const introIndicator = panel.querySelector('.intro-indicator');
             const introTrack = panel.querySelector('.intro-sub-track');
             const introView = panel.querySelector('.intro-sub-view');
@@ -2978,7 +2996,7 @@
             };
             const switchIntroTab = (key) => {
                 const curBtn = panel.querySelector('.intro-sub-tab[data-goods="' + key + '"]');
-                const curIdx = curBtn ? Array.from(introBtns).indexOf(curBtn) : 0;
+                const curIdx = curBtn ? visibleIntroBtns().indexOf(curBtn) : 0;
                 introBtns.forEach(b => b.classList.toggle('active', b.dataset.goods === key));
                 if (introTrack && introView) {
                     introTrack.style.transform = 'translateX(' + (-curIdx * 100) + '%)';
@@ -3025,16 +3043,16 @@
                 introIndicator.style.transition = '';
                 const indCenter = introIndicator.offsetLeft + introIndicator.offsetWidth / 2;
                 let nearest = 0, best = Infinity;
-                introBtns.forEach((b, i) => {
+                visibleIntroBtns().forEach((b, i) => {
                     const cx = b.offsetLeft + b.offsetWidth / 2;
                     const d = Math.abs(cx - indCenter);
                     if (d < best) { best = d; nearest = i; }
                 });
                 justDraggedIntro = true;
                 setTimeout(() => { justDraggedIntro = false; }, 200);
-                switchIntroTab(introBtns[nearest].dataset.goods);
+                switchIntroTab(visibleIntroBtns()[nearest].dataset.goods);
             });
-            switchIntroTab(GOODS_INTRO[0].key);
+            switchIntroTab(visibleIntroBtns()[0].dataset.goods);
 
             // ===== 滑块拖拽：按住可拖动，越界用弹簧跟随器逼近，松手落在最近 tab =====
             const tabsEl = panel.querySelector('.panel-tabs');
