@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         实验室安全一键速刷（华北电力大学）
 // @namespace    local.labsafety.speedrun.ncepu
-// @version      3.4.7h
+// @version      3.4.7i
 // @description  实验室安全学习辅助：课程视频连续播放、一键批量完成所有视频弹窗题目、错题一键自动纠正；考试支持批量作答及交卷。
 // @author       吃吃饭
 // @license      proprietary
@@ -181,7 +181,7 @@
     // ============================ 核心配置 ============================
     const SCRIPT_INFO = {
         name: '实验室安全课程AI答题助手（优化合并版）',
-        version: '3.4.7h',
+        version: '3.4.7i',
         author: '智能学习助手'
     };
 
